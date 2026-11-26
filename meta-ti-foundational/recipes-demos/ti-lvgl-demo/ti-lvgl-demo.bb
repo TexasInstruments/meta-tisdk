@@ -17,15 +17,14 @@ SRC_URI = " \
     ${@bb.utils.contains('PACKAGECONFIG', 'wayland', 'file://wayland.cfg', '', d)} \
 "
 
-# resolution drop-in for devices
-SRC_URI:append = " file://systemd-dropins/resolution-800x480.conf"
+# resolution drop-in only for fbdev devices (wayland uses auto-detection)
 SRC_URI:append:am62lxx-evm = " file://systemd-dropins/resolution-1280x1000.conf"
 
 PV = "1.0+git"
 
 S = "${UNPACKDIR}/${BB_GIT_DEFAULT_DESTSUFFIX}/lv_port_linux"
 
-SRCREV_lvportlinux    = "5448e939cde01be46684e4fdfc661f849603bbc2"
+SRCREV_lvportlinux    = "2e8738d139f1b3d1c25f83b33a5b42b81ab44bda"
 SRCREV_lvdemos = "2256b9c056d2d75cc8304718e8d53ec6cf0039d7"
 SRCREV_lvdemos:am62lxx-evm = "28b9e42694b6c81aeff97c4d908f7619e2073a89"
 SRCREV_FORMAT = "lvportlinux_lvdemos"
@@ -63,7 +62,6 @@ EXTRA_OECMAKE += " \
 
 TARGET_CC_ARCH:append = " -ffile-prefix-map=${UNPACKDIR}/git-lvdemos=/usr/src/debug/${PN}/${PV}"
 
-
 do_install() {
     CP_ARGS="-Prf --preserve=mode,timestamps --no-preserve=ownership"
     install -d ${D}${bindir}
@@ -80,12 +78,10 @@ do_install() {
     install -d ${D}${systemd_system_unitdir}
     install -m 0644 ${UNPACKDIR}/ti-lvgl-demo.service ${D}${systemd_system_unitdir}/ti-lvgl-demo.service
 
-    # Install systemd drop-in for resolution configuration
-    install -d ${D}${systemd_system_unitdir}/ti-lvgl-demo.service.d
+    # Install systemd drop-in for resolution configuration (fbdev devices only)
     if [ -f ${UNPACKDIR}/systemd-dropins/resolution-1280x1000.conf ]; then
+        install -d ${D}${systemd_system_unitdir}/ti-lvgl-demo.service.d
         install -m 0644 ${UNPACKDIR}/systemd-dropins/resolution-1280x1000.conf ${D}${systemd_system_unitdir}/ti-lvgl-demo.service.d/resolution.conf
-    elif [ -f ${UNPACKDIR}/systemd-dropins/resolution-800x480.conf ]; then
-        install -m 0644 ${UNPACKDIR}/systemd-dropins/resolution-800x480.conf ${D}${systemd_system_unitdir}/ti-lvgl-demo.service.d/resolution.conf
     fi
 }
 
@@ -95,6 +91,8 @@ FILES:${PN} += " \
     ${datadir}/ti-lvgl-demo/assets \
     ${datadir}/ti-lvgl-demo/slides \
     ${systemd_system_unitdir}/ti-lvgl-demo.service \
-    ${systemd_system_unitdir}/ti-lvgl-demo.service.d/resolution.conf \
     ${datadir}/ti-lvgl-demo/cert/AmazonRootCA1.pem \
 "
+
+# resolution drop-in only installed on fbdev devices
+FILES:${PN}:append:am62lxx-evm = " ${systemd_system_unitdir}/ti-lvgl-demo.service.d/resolution.conf"
